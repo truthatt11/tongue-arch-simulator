@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tongue Arch Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Tongue Arch Simulator</h1>
+  <p>Low tones use the <b>&ldquo;ah&rdquo;</b> tongue; high tones use <b>&ldquo;ee&rdquo;</b>. Write notes on the staff and watch the arch follow.</p>
+</header>
+
+<main>
+
+  <section class="panel">
+    <h2>Side view</h2>
+    <!-- cropped to the mouth + nasal region, like Fig A/B in the PDF -->
+    <svg id="head" viewBox="0 138 322 268" role="img" aria-labelledby="headTitle">
+      <title id="headTitle">Side view of the mouth showing tongue arch position</title>
+
+      <!-- head profile, facing left -->
+      <path class="skin" d="M150,28 C105,32 78,60 72,105 C70,125 66,138 62,148
+        L52,168 C44,180 30,192 26,198 C34,208 48,210 58,212
+        L54,226 C44,232 42,242 50,248 C42,256 46,268 58,272
+        C64,282 60,292 66,302 C74,316 88,326 104,334
+        C150,352 215,358 258,348 C266,368 268,384 270,400
+        L340,400 L336,300 C344,240 348,170 336,120 C322,70 250,28 150,28 Z"/>
+
+      <!-- nasal cavity -->
+      <path class="cavity" d="M42,208 C90,210 140,196 190,194 C210,193 224,198 232,206
+        L240,178 C214,168 160,170 116,178 C84,184 56,190 38,198 Z"/>
+
+      <!-- oral cavity + pharynx: the air column -->
+      <path class="cavity" d="M56,242 L76,236
+        C112,216 158,206 204,209 C216,211 224,213 230,217
+        C248,227 258,240 259,254 C266,262 278,268 284,278
+        C290,302 288,342 282,372 C276,390 256,392 244,378
+        C234,364 228,346 220,334
+        C186,322 140,310 108,302
+        L76,278 L56,272 Z"/>
+
+      <!-- hard palate -->
+      <path class="palate" d="M76,238 C112,217 158,207 204,210 C216,212 224,214 230,218"/>
+      <!-- soft palate + uvula -->
+      <path class="velum" d="M230,218 C248,228 258,241 259,255 C259,263 254,268 250,266
+        C252,256 248,242 240,230 C236,224 232,220 230,218 Z"/>
+
+      <!-- teeth -->
+      <rect class="tooth" x="60" y="234" width="16" height="19" rx="3"/>
+      <rect class="tooth" x="60" y="256" width="16" height="19" rx="3"/>
+
+      <!-- tongue: the only animated part -->
+      <path id="tongue" class="tongue" d=""/>
+      <circle id="archMark" class="arch-mark" r="4" cx="174" cy="272"/>
+
+      <!-- mouthpiece + leadpipe -->
+      <path class="brass" d="M46,220 L46,278 L38,272 L38,226 Z"/>
+      <path class="brass" d="M38,228 L2,240 L2,262 L38,270 Z"/>
+
+      <text id="vowelTag" class="vowel-tag" x="14" y="394">ah</text>
+    </svg>
+
+    <dl class="readout">
+      <div><dt>Note</dt><dd id="noteName">&mdash;</dd></div>
+      <div><dt>Syllable</dt><dd id="vowelName">ah</dd></div>
+      <div><dt>Arch</dt><dd id="archPct">0%</dd></div>
+    </dl>
+    <p class="note-word" id="vowelWord">as in &ldquo;father&rdquo;</p>
+  </section>
+
+  <section class="panel">
+    <h2>Staff</h2>
+    <svg id="staff" viewBox="0 22 740 142" role="group" aria-label="Click the staff to place notes">
+      <rect id="playhead" class="playhead" x="0" y="20" width="40" height="150" visibility="hidden"/>
+      <g class="staff-lines">
+        <line x1="20" y1="60" x2="720" y2="60"/>
+        <line x1="20" y1="72" x2="720" y2="72"/>
+        <line x1="20" y1="84" x2="720" y2="84"/>
+        <line x1="20" y1="96" x2="720" y2="96"/>
+        <line x1="20" y1="108" x2="720" y2="108"/>
+        <line x1="20" y1="60" x2="20" y2="108"/>
+        <line x1="720" y1="60" x2="720" y2="108"/>
+      </g>
+      <!-- ponytail: unicode G-clef instead of a hand-drawn path; cosmetic only -->
+      <text class="clef" x="26" y="110">&#119070;</text>
+      <g id="notes"></g>
+      <rect id="hit" x="20" y="20" width="700" height="150" fill="transparent" style="cursor:crosshair"/>
+    </svg>
+
+    <div class="controls">
+      <button id="play" class="primary">▶ Play</button>
+      <button id="clear">Clear</button>
+      <label>Tempo <input id="tempo" type="range" min="40" max="160" step="5" value="80"><output id="tempoOut">80</output></label>
+      <label class="check"><input id="sound" type="checkbox" checked> Sound</label>
+    </div>
+
+    <p class="hint">
+      Click the staff to add a note, click it again to remove it. 16 beats, F3&nbsp;&ndash;&nbsp;C6, C&nbsp;major only.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  Modelled on <i>Tongue Control</i> and the X-ray / MRI trumpet footage in <code>references/</code>.
+  The arch rises fastest in the low register &mdash; up high the positions crowd together.
+</footer>
+
+<script src="music.js"></script>
+<script src="tongue.js"></script>
+<script src="staff.js"></script>
+</body>
+</html>
