@@ -50,4 +50,6 @@ videos:
   the rise and the body carries the advance.
 - **Above C5 it keeps going.** The top of the range wants more up-and-forward
   than the plain `"ee"` vowel, so the shape is extrapolated past that keyframe —
-  `HIGH_PUSH` in `music.js`, set by ear, not measured.
+  `HIGH_PUSH` in `music.js`. Together with the shallower `ARCH_CURVE` this is
+  what sets how far the tongue travels across the register; both were set by
+  ear, not measured.

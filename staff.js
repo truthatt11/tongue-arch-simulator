@@ -290,13 +290,15 @@ function drawKeySignature() {
   });
 }
 
-/** The staff stretches to fit whatever the key signature needs. */
+/** The staff stretches to fit the bar's length and its key signature, and the
+ *  viewBox follows so a long bar scales down instead of running off the edge. */
 function layoutStaff() {
   const end = staffEnd();
   for (const line of staffLines) line.setAttribute('x2', end);
   rightBar.setAttribute('x1', end);
   rightBar.setAttribute('x2', end);
   hitArea.setAttribute('width', end - 20);
+  staffSvg.setAttribute('viewBox', `0 22 ${end + 20} 142`);
 }
 
 // --- readout -----------------------------------------------------------

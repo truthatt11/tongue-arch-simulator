@@ -19,7 +19,8 @@ results go to the browser console.
 
 ## Writing music
 
-- **Exercise** — the tunes in `presets.js`; the first loads on entry. They are
+- **Exercise** — the tunes and studies in `presets.js`; the first loads on
+  entry, and `Range G3 – C6` walks the trumpet's working range end to end. They are
   stored as staff *positions*, so they read the same in either clef, and picking
   one leaves your instrument and clef alone. Each carries its own key signature,
   tempo and length.
