@@ -5,13 +5,16 @@
 // tongue.js / library.js - a clash is silent (renderNotes() used to be called
 // render(), which quietly replaced tongue.js's render() and froze the tongue).
 //
-// A bar is BEATS beats; a beat carries its own division, so eighths, triplets
+// A bar is as many beats as its data says - BEATS is only the length of a fresh
+// one. A beat carries its own division, so eighths, triplets
 // and sixteenths live next to plain quarters in the same bar:
 //   beat = { div: 1|2|3|4, steps: [written step | null (rest) | HELD] }
 // Most work happens on the flat slot list that slotList() derives from that.
 
-const BEATS = 16;
-const SLOT_X0 = 72;
+const BEATS = 16; // beats in a fresh bar; a loaded one keeps its own length
+const BEATS_MAX = 64; // a sanity bound on stored data, not a musical limit
+const SLOT_X0 = 72; // where the notes start with no key signature
+const KEY_X0 = 64; // where the key signature starts, just past the clef
 const SLOT_W = 40;
 const STAFF_TOP = 60; // y of the top line (F5 in treble)
 const HALF_SPACE = 6; // one diatonic step
@@ -29,8 +32,19 @@ const CLEF_GLYPHS = {
   bass: { glyph: '\u{1D122}', y: 103, size: 50 }, // dots straddle the F line (y 72)
 };
 
+// Staff positions the key signature is written on, in writing order. Bass clef
+// puts the whole pattern a third lower.
+const KEY_SIG_POSITIONS = {
+  sharp: [10, 7, 11, 8, 5, 9, 6], // F♯ on the top line, C♯ below it, ...
+  flat: [6, 9, 5, 8, 4, 7, 3], // B♭ on the middle line, E♭ above it, ...
+};
+const KEY_SIG_CLEF_SHIFT = { treble: 0, bass: -2 };
+
 const staffSvg = document.getElementById('staff');
 const notesGroup = document.getElementById('notes');
+const keyGroup = document.getElementById('keySignature');
+const staffLines = [...document.querySelectorAll('#staff .hline')];
+const rightBar = document.getElementById('rightBar');
 const hitArea = document.getElementById('hit');
 const playhead = document.getElementById('playhead');
 const clefText = document.getElementById('clefGlyph');
@@ -41,20 +55,24 @@ const tempoOut = document.getElementById('tempoOut');
 const soundToggle = document.getElementById('sound');
 const instrumentSel = document.getElementById('instrument');
 const clefSel = document.getElementById('clef');
+const keySel = document.getElementById('key');
 const divisionSel = document.getElementById('division');
+const accidentalSel = document.getElementById('accidental');
 const noteNameEl = document.getElementById('noteName');
 const concertNameEl = document.getElementById('concertName');
 
-const emptyBeat = (div = 1) => ({ div, steps: Array(div).fill(null) });
+const emptyBeat = (div = 1) => ({ div, steps: Array(div).fill(null), accs: Array(div).fill('') });
+const emptyBar = () => Array.from({ length: BEATS }, () => emptyBeat());
+const copyBeat = (b) => ({ div: b.div, steps: b.steps.slice(), accs: accsOf(b) });
 
-/** C4 E4 G4 C5 G4 E4 C4 . | C5 E5 G5 C6 G5 E5 C5 . - all quarters. */
-function defaultBeats() {
-  return [0, 2, 4, 7, 4, 2, 0, null, 7, 9, 11, 14, 11, 9, 7, null]
-    .map((step) => ({ div: 1, steps: [step] }));
-}
+/** Accidentals are optional in stored data: a bar saved before they existed,
+ *  or a preset that needs none, simply has no `accs`. */
+const accsOf = (beat) => (beat.accs ? beat.accs.slice() : Array(beat.div).fill(''));
 
-let beats = defaultBeats();
+// presets.js replaces this with its first preset once everything has loaded
+let beats = emptyBar();
 let clef = clefSel.value;
+let keySig = Number(keySel.value) || 0;
 let playing = null; // {beat, sub, timer}
 
 // --- geometry ----------------------------------------------------------
@@ -63,8 +81,13 @@ const positionOf = (step) => step - clefOffset(); // written pitch -> staff posi
 const stepOf = (position) => position + clefOffset();
 const yForPosition = (position) => STAFF_TOP + 48 - (position - 2) * HALF_SPACE;
 const yForStep = (step) => yForPosition(positionOf(step));
-const xForBeat = (beat) => SLOT_X0 + beat * SLOT_W;
 const clampPosition = (p) => Math.min(MAX_STEP, Math.max(MIN_STEP, p));
+
+/** The key signature pushes the first note to the right. */
+const keySigWidth = () => (keySig === 0 ? 0 : Math.abs(keySig) * ACCIDENTAL_W + 6);
+const slotX0 = () => SLOT_X0 + keySigWidth();
+const xForBeat = (beat) => slotX0() + beat * SLOT_W;
+const staffEnd = () => slotX0() + beats.length * SLOT_W;
 
 function subX(beat, div, sub) {
   const w = SLOT_W / div;
@@ -74,11 +97,18 @@ function subX(beat, div, sub) {
 /** The bar as one flat run of slots - what drawing and playback both walk. */
 function slotList() {
   const out = [];
-  beats.forEach((beat, b) => beat.steps.forEach((value, sub) => out.push({
-    b, sub, div: beat.div, value, len: 1 / beat.div, x: subX(b, beat.div, sub),
-  })));
+  beats.forEach((beat, b) => {
+    const accs = accsOf(beat);
+    beat.steps.forEach((value, sub) => out.push({
+      b, sub, div: beat.div, value, acc: accs[sub] || '',
+      len: 1 / beat.div, x: subX(b, beat.div, sub),
+    }));
+  });
   return out;
 }
+
+/** Semitones away from the plain letter, for a slot's note. */
+const alterOf = (slot) => alterationOf(slot.value, slot.acc, keySig);
 
 /** How long the note starting at slot i lasts, in beats, and where it ends. */
 function spanOf(slots, i) {
@@ -104,6 +134,10 @@ function drawSounding(slots, i, span, up, active) {
   const cy = yForStep(step);
   const g = svgEl('g', { class: 'note' + (active ? ' active' : '') });
   const heads = [];
+
+  // only the note that starts the sound carries the accidental, and only when
+  // the player asked for one - the key signature covers the rest
+  if (slots[i].acc) g.appendChild(drawAccidental(slots[i].x - 14, cy, slots[i].acc));
 
   let p = i;
   for (const value of splitDuration(span.beats)) {
@@ -158,6 +192,7 @@ function drawBeamGroup(group, up, beamY) {
 }
 
 function renderNotes() {
+  layoutStaff(); // the bar may have changed length
   notesGroup.textContent = '';
   const slots = slotList();
 
@@ -243,28 +278,57 @@ function drawClef() {
   clefText.setAttribute('font-size', size);
 }
 
+function drawKeySignature() {
+  keyGroup.textContent = '';
+  const acc = keySig > 0 ? '#' : 'b';
+  const shift = KEY_SIG_CLEF_SHIFT[clef];
+  const positions = KEY_SIG_POSITIONS[keySig > 0 ? 'sharp' : 'flat'].slice(0, Math.abs(keySig));
+  positions.forEach((position, i) => {
+    keyGroup.appendChild(drawAccidental(
+      KEY_X0 + i * ACCIDENTAL_W, yForPosition(position + shift), acc, 'accidental key',
+    ));
+  });
+}
+
+/** The staff stretches to fit whatever the key signature needs. */
+function layoutStaff() {
+  const end = staffEnd();
+  for (const line of staffLines) line.setAttribute('x2', end);
+  rightBar.setAttribute('x1', end);
+  rightBar.setAttribute('x2', end);
+  hitArea.setAttribute('width', end - 20);
+}
+
 // --- readout -----------------------------------------------------------
 function transposition() {
   const opt = instrumentSel.selectedOptions[0];
   return (opt && Number(opt.dataset.transpose)) || 0;
 }
 
-const concertMidi = (step) => stepToMidi(step) + transposition();
+const concertMidi = (step, alter) => stepToMidi(step) + alter + transposition();
 
 let shownStep = null;
+let shownAcc = '';
 
-function showNote(step) {
+function showNote(step, acc = '') {
   shownStep = step;
-  noteNameEl.textContent = step === null ? '—' : stepToName(step);
-  concertNameEl.textContent = step === null ? '—' : midiToName(concertMidi(step));
+  shownAcc = acc;
+  if (step === null) {
+    noteNameEl.textContent = '—';
+    concertNameEl.textContent = '—';
+    return;
+  }
+  const alter = alterationOf(step, acc, keySig);
+  noteNameEl.textContent = stepToName(step, alter);
+  concertNameEl.textContent = midiToName(concertMidi(step, alter));
 }
 
 /** Everything a note triggers: tongue from the staff position, sound from the
- *  concert pitch, readout from both. */
-function soundNote(step, seconds) {
+ *  concert pitch (key signature and accidental included), readout from both. */
+function soundNote(step, acc, seconds) {
   setTongueToStep(positionOf(step));
-  showNote(step);
-  playTone(step, seconds);
+  showNote(step, acc);
+  playTone(step, acc, seconds);
 }
 
 // --- input -------------------------------------------------------------
@@ -273,27 +337,30 @@ function hitFromEvent(evt) {
   pt.x = evt.clientX;
   pt.y = evt.clientY;
   const p = pt.matrixTransform(staffSvg.getScreenCTM().inverse());
-  const beat = Math.floor((p.x - SLOT_X0) / SLOT_W);
-  if (beat < 0 || beat >= BEATS) return null;
+  const beat = Math.floor((p.x - slotX0()) / SLOT_W);
+  if (beat < 0 || beat >= beats.length) return null;
 
   const div = Number(divisionSel.value);
   const within = (p.x - xForBeat(beat)) / SLOT_W;
   const sub = Math.min(div - 1, Math.max(0, Math.floor(within * div)));
   const position = clampPosition(Math.round((STAFF_TOP + 48 - p.y) / HALF_SPACE) + 2);
-  return { beat, sub, div, step: stepOf(position) };
+  return { beat, sub, div, step: stepOf(position), acc: accidentalSel.value };
 }
 
-const withBeat = (index, div, steps) => beats.map((b, i) => (i === index ? { div, steps } : b));
+const withBeat = (index, beat) => beats.map((b, i) => (i === index ? beat : b));
 
 /** Write one slot, and drop any HELD run that used to belong to it. */
-function setSlot(beat, sub, div, value) {
-  const base = beats[beat].div === div ? beats[beat].steps : Array(div).fill(null);
-  const steps = base.map((s, i) => {
-    if (i === sub) return value;
-    if (i > sub && s === HELD && base[sub] !== HELD) return null; // orphaned tail
-    return s;
+function setSlot(beat, sub, div, value, acc) {
+  const redivide = beats[beat].div !== div;
+  const base = redivide ? Array(div).fill(null) : beats[beat].steps;
+  const baseAccs = redivide ? Array(div).fill('') : accsOf(beats[beat]);
+  const orphaned = (s, i) => i > sub && s === HELD && base[sub] !== HELD;
+
+  return withBeat(beat, {
+    div,
+    steps: base.map((s, i) => (i === sub ? value : (orphaned(s, i) ? null : s))),
+    accs: baseAccs.map((a, i) => (i === sub ? acc : (orphaned(base[i], i) ? '' : a))),
   });
-  return withBeat(beat, div, steps);
 }
 
 /** Shift-click: stretch the note that owns this slot up to here, or cut it
@@ -309,19 +376,21 @@ function extendTo(beat, sub) {
   while (owner >= 0 && typeof slots[owner].value !== 'number') owner--;
   if (owner < 0) return null;
 
-  const next = beats.map((b) => b.steps.slice());
+  const next = beats.map(copyBeat);
+  const write = (slot, value) => {
+    next[slot.b].steps[slot.sub] = value;
+    next[slot.b].accs[slot.sub] = ''; // a held or emptied slot carries no accidental
+  };
   if (target <= owner) {
     // clicked the note itself: release its tail
-    for (let i = owner + 1; i < slots.length && slots[i].value === HELD; i++) {
-      next[slots[i].b][slots[i].sub] = null;
-    }
+    for (let i = owner + 1; i < slots.length && slots[i].value === HELD; i++) write(slots[i], null);
   } else {
     for (let i = owner + 1; i <= target; i++) {
       if (typeof slots[i].value === 'number') break; // stop at the next note
-      next[slots[i].b][slots[i].sub] = HELD;
+      write(slots[i], HELD);
     }
   }
-  return beats.map((b, i) => ({ div: b.div, steps: next[i] }));
+  return next;
 }
 
 hitArea.addEventListener('click', (evt) => {
@@ -334,19 +403,22 @@ hitArea.addEventListener('click', (evt) => {
     // (a beat and a half) is reachable; a beat holding notes keeps its division
     const target = beats[hit.beat];
     if (target.div !== hit.div && target.steps.every((s) => s === null)) {
-      beats = withBeat(hit.beat, hit.div, Array(hit.div).fill(null));
+      beats = withBeat(hit.beat, emptyBeat(hit.div));
     }
     beats = extendTo(hit.beat, hit.sub) || before;
     renderNotes();
     return;
   }
 
-  // clicking with a different division selected re-divides that beat
+  // clicking with a different division selected re-divides that beat; clicking
+  // the note that is already there removes it, unless the accidental differs
   const current = beats[hit.beat];
-  const same = current.div === hit.div && current.steps[hit.sub] === hit.step;
-  beats = setSlot(hit.beat, hit.sub, hit.div, same ? null : hit.step);
+  const same = current.div === hit.div
+    && current.steps[hit.sub] === hit.step
+    && (accsOf(current)[hit.sub] || '') === hit.acc;
+  beats = setSlot(hit.beat, hit.sub, hit.div, same ? null : hit.step, same ? '' : hit.acc);
   renderNotes();
-  if (!same) soundNote(hit.step, 0.35);
+  if (!same) soundNote(hit.step, hit.acc, 0.35);
 });
 
 clefSel.addEventListener('change', () => {
@@ -356,20 +428,30 @@ clefSel.addEventListener('change', () => {
   beats = beats.map((b) => ({
     div: b.div,
     steps: b.steps.map((s) => (typeof s === 'number' ? s + delta : s)),
+    accs: accsOf(b),
   }));
   drawClef();
+  drawKeySignature();
   renderNotes();
 });
 
+keySel.addEventListener('change', () => {
+  keySig = Number(keySel.value) || 0;
+  drawKeySignature();
+  layoutStaff();
+  renderNotes();
+  showNote(shownStep, shownAcc);
+});
+
 // only the concert reading changes - the staff and the tongue are unaffected
-instrumentSel.addEventListener('change', () => showNote(shownStep));
+instrumentSel.addEventListener('change', () => showNote(shownStep, shownAcc));
 
 // --- sound -------------------------------------------------------------
 // ponytail: sawtooth through a lowpass is a passable brass-ish blip. Swap in
 // samples only if someone actually wants it to sound like a trumpet.
 let audioCtx = null;
 
-function playTone(step, seconds) {
+function playTone(step, acc, seconds) {
   if (!soundToggle.checked) return;
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -380,7 +462,7 @@ function playTone(step, seconds) {
   const gain = audioCtx.createGain();
 
   osc.type = 'sawtooth';
-  osc.frequency.value = midiToFreq(concertMidi(step));
+  osc.frequency.value = midiToFreq(concertMidi(step, alterationOf(step, acc, keySig)));
   filter.type = 'lowpass';
   filter.frequency.value = 2200;
   gain.gain.setValueAtTime(0, t);
@@ -417,7 +499,7 @@ function stepPlayback(index) {
   // a HELD slot is the previous note still ringing: no attack, no tongue move
   if (typeof slot.value === 'number') {
     const held = spanOf(slots, index).beats * beatMs();
-    soundNote(slot.value, (held / 1000) * 0.95);
+    soundNote(slot.value, slot.acc, (held / 1000) * 0.95);
   }
   renderNotes();
 
@@ -432,7 +514,7 @@ playBtn.addEventListener('click', () => {
 
 clearBtn.addEventListener('click', () => {
   stop();
-  beats = beats.map(() => emptyBeat());
+  beats = beats.map(() => emptyBeat()); // empty it, but keep the bar's length
   showNote(null);
   renderNotes();
 });
@@ -446,8 +528,9 @@ function currentPiece() {
   return {
     instrument: instrumentSel.value,
     clef,
+    keySig,
     tempo: Number(tempoInput.value),
-    beats: beats.map((b) => ({ div: b.div, steps: b.steps.slice() })),
+    beats: beats.map(copyBeat),
   };
 }
 
@@ -458,14 +541,20 @@ function loadPiece(piece) {
   }
   clef = piece.clef;
   clefSel.value = piece.clef;
+  keySig = piece.keySig || 0;
+  keySel.value = String(keySig);
   tempoInput.value = piece.tempo; // the range input clamps for us
   tempoOut.textContent = tempoInput.value;
-  beats = piece.beats.map((b) => ({ div: b.div, steps: b.steps.slice() }));
+  beats = piece.beats.map(copyBeat);
   showNote(null);
   drawClef();
+  drawKeySignature();
+  layoutStaff();
   renderNotes();
 }
 
 drawClef();
+drawKeySignature();
+layoutStaff();
 playhead.setAttribute('width', SLOT_W);
 renderNotes();

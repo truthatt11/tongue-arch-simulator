@@ -35,6 +35,34 @@ const DIVISIONS = [1, 2, 3, 4];
 // tied) falls out of the value table in notation.js.
 const HELD = '-';
 
+// --- key signatures and accidentals ------------------------------------
+// A step is a *letter* on the staff; how many semitones it is actually shifted
+// comes from the key signature, or from a per-note accidental that overrides it.
+// Key signature: sharps positive, flats negative, -7..7.
+const KEY_MIN = -7;
+const KEY_MAX = 7;
+const SHARP_DEGREES = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B - the order they are written
+const FLAT_DEGREES = [6, 2, 5, 1, 4, 0, 3]; // B E A D G C F
+
+// '' means "whatever the key signature says"; the rest override it.
+const ACCIDENTALS = { '': null, '#': 1, b: -1, n: 0 };
+
+const degreeOf = (step) => step - floorDiv(step, 7) * 7;
+
+function keyAlteration(keySig, degree) {
+  if (keySig > 0) return SHARP_DEGREES.slice(0, keySig).includes(degree) ? 1 : 0;
+  if (keySig < 0) return FLAT_DEGREES.slice(0, -keySig).includes(degree) ? -1 : 0;
+  return 0;
+}
+
+/** Semitones this note sits away from its plain letter. */
+function alterationOf(step, acc, keySig) {
+  const explicit = ACCIDENTALS[acc];
+  return explicit === null || explicit === undefined
+    ? keyAlteration(keySig, degreeOf(step))
+    : explicit;
+}
+
 const LOW_MIDI = 53; // F3  -> flattest tongue ("ah")
 const HIGH_MIDI = 84; // C6 -> highest arch ("ee")
 
@@ -64,9 +92,10 @@ function stepToMidi(step) {
   return 60 + octave * 12 + DIATONIC_SEMITONES[degree];
 }
 
-function stepToName(step) {
-  const octave = floorDiv(step, 7);
-  return NOTE_LETTERS[step - octave * 7] + (4 + octave);
+/** Letter + accidental + octave, e.g. stepToName(3, 1) -> "F♯4". */
+function stepToName(step, alter = 0) {
+  const mark = alter > 0 ? '♯'.repeat(alter) : '♭'.repeat(-alter);
+  return NOTE_LETTERS[degreeOf(step)] + mark + (4 + floorDiv(step, 7));
 }
 
 /** Name of any midi note, flats only - band keys are flat-heavy. */
@@ -121,6 +150,32 @@ if (typeof location !== 'undefined' && location.search.includes('test')) {
   eq(midiToName(stepToMidi(0) + -2), 'B♭3', 'B♭ instrument (trumpet)');
   eq(midiToName(stepToMidi(0) + -7), 'F3', 'F instrument (horn)');
   eq(midiToName(stepToMidi(0) + -14), 'B♭2', 'B♭ instrument, low octave (euphonium T.C.)');
+
+  // key signatures: which letters the signature touches, in every octave
+  eq(alterationOf(3, '', 0), 0, 'C major: F is natural');
+  eq(alterationOf(3, '', 1), 1, 'G major: F is sharp');
+  eq(alterationOf(10, '', 1), 1, 'G major: F is sharp an octave up too');
+  eq(alterationOf(-4, '', 1), 1, 'G major: F is sharp below middle C too');
+  eq(alterationOf(0, '', 1), 0, 'G major: C is untouched');
+  eq(alterationOf(0, '', 2), 1, 'D major: C is sharp');
+  eq(alterationOf(6, '', -1), -1, 'F major: B is flat');
+  eq(alterationOf(2, '', -1), 0, 'F major: E is untouched');
+  eq(alterationOf(2, '', -3), -1, 'E♭ major: E is flat');
+  eq(keyAlteration(7, 6), 1, 'C♯ major: even B is sharp');
+  eq(keyAlteration(-7, 3), -1, 'C♭ major: even F is flat');
+
+  // accidentals override the signature, including a natural cancelling it
+  eq(alterationOf(3, 'n', 1), 0, 'natural cancels the key signature');
+  eq(alterationOf(3, '#', 0), 1, 'sharp in a key with none');
+  eq(alterationOf(6, 'b', 0), -1, 'flat in a key with none');
+  eq(alterationOf(3, 'b', 1), -1, 'flat overrides a sharp signature');
+
+  // and they reach the pitch that actually sounds
+  eq(stepToMidi(3) + alterationOf(3, '', 1), 66, 'G major F4 sounds F♯4');
+  eq(stepToName(3, alterationOf(3, '', 1)), 'F♯4', 'and is named F♯4');
+  eq(stepToName(6, alterationOf(6, '', -1)), 'B♭4', 'F major B4 is named B♭4');
+  eq(stepToName(3, 0), 'F4', 'no alteration, no mark');
+  eq(midiToName(stepToMidi(3) + alterationOf(3, '', 1) - 2), 'E4', 'written F♯ on a B♭ horn sounds E');
 
   console.log('music.js self-check done');
 }

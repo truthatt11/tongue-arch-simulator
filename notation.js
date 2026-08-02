@@ -86,6 +86,23 @@ function drawRest(cx, div) {
   return g;
 }
 
+// ♯ ♭ ♮ live in Miscellaneous Symbols, which system fonts do have - unlike the
+// rests. Sizes differ because the three glyphs are not drawn to one height.
+const ACCIDENTAL_GLYPHS = { '#': '♯', b: '♭', n: '♮' };
+const ACCIDENTAL_SIZE = { '#': 19, b: 22, n: 19 };
+// glyph centre -> text baseline; measured against the staff lines, not guessed
+const ACCIDENTAL_DY = { '#': 7.2, b: 7, n: 7.2 };
+const ACCIDENTAL_W = 9; // how much room one takes in a key signature
+
+function drawAccidental(cx, cy, acc, className = 'accidental') {
+  return svgEl('text', {
+    x: cx.toFixed(1),
+    y: (cy + ACCIDENTAL_DY[acc]).toFixed(1),
+    'font-size': ACCIDENTAL_SIZE[acc],
+    class: className,
+  }, ACCIDENTAL_GLYPHS[acc]);
+}
+
 /** Tie arc between two noteheads, curving away from the stems. */
 function drawTie(x1, x2, cy, up) {
   const dir = up ? 1 : -1;

@@ -133,6 +133,9 @@ main {
 .note.active .stem { stroke: var(--accent); }
 .note.active .tie { stroke: var(--accent); }
 .beam { fill: var(--text); }
+.accidental { fill: var(--text); text-anchor: middle; }
+.accidental.key { fill: #b9c2d1; }
+.note.active .accidental { fill: var(--accent); }
 .rest .rest-stroke,
 .rest .rest-hook,
 .rest .rest-stem {
@@ -192,6 +195,15 @@ select, input[type="text"] {
   font-size: 13px;
 }
 select:hover, input[type="text"]:focus { border-color: #4a5464; }
+
+/* the exercise picker gets a row of its own, right above the saved pieces */
+.preset-row {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.preset-row select { min-width: 200px; }
+.preset-row .hint { margin: 0; }
 
 /* --- saved pieces ----------------------------------------------------- */
 .history {

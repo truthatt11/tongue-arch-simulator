@@ -21,7 +21,13 @@ function validPiece(raw) {
 
   const tempo = Number(raw.tempo);
   if (!Number.isFinite(tempo) || tempo <= 0) return null;
-  if (!Array.isArray(raw.beats) || raw.beats.length !== BEATS) return null;
+  if (!Array.isArray(raw.beats)) return null;
+  if (raw.beats.length < 1 || raw.beats.length > BEATS_MAX) return null;
+
+  // key signature and accidentals arrived after the first pieces were saved, so
+  // a bar without them is still valid - it just means C major and no overrides
+  const keySig = raw.keySig === undefined ? 0 : Number(raw.keySig);
+  if (!Number.isInteger(keySig) || keySig < KEY_MIN || keySig > KEY_MAX) return null;
 
   const beats = [];
   for (const b of raw.beats) {
@@ -31,13 +37,18 @@ function validPiece(raw) {
     const bad = steps.some((s) => s !== null && s !== HELD
       && (!Number.isInteger(s) || s < STEP_MIN || s > STEP_MAX));
     if (bad) return null;
-    beats.push({ div: b.div, steps });
+
+    const accs = b.accs === undefined ? Array(b.div).fill('') : b.accs;
+    if (!Array.isArray(accs) || accs.length !== b.div) return null;
+    if (accs.some((a) => !(String(a) in ACCIDENTALS))) return null;
+    beats.push({ div: b.div, steps, accs: accs.map(String) });
   }
 
   return {
     name: raw.name.trim().slice(0, MAX_NAME),
     instrument: typeof raw.instrument === 'string' ? raw.instrument : '',
     clef: raw.clef,
+    keySig,
     tempo,
     beats,
     savedAt: Number.isFinite(Number(raw.savedAt)) ? Number(raw.savedAt) : Date.now(),
@@ -156,7 +167,13 @@ if (location.search.includes('test')) {
   console.assert(validPiece({ ...sample, name: '  ' }) === null, 'blank name rejected');
   console.assert(validPiece({ ...sample, clef: 'alto' }) === null, 'unknown clef rejected');
   console.assert(validPiece({ ...sample, tempo: 'fast' }) === null, 'non-numeric tempo rejected');
-  console.assert(validPiece({ ...sample, beats: sample.beats.slice(1) }) === null, 'short bar rejected');
+  // a bar is whatever length it says; only nothing at all, or absurdly long, is wrong
+  console.assert(validPiece({ ...sample, beats: sample.beats.slice(1) }) !== null, 'a shorter bar is fine');
+  console.assert(validPiece({ ...sample, beats: [] }) === null, 'an empty bar rejected');
+  console.assert(
+    validPiece({ ...sample, beats: Array(BEATS_MAX + 1).fill(sample.beats[0]) }) === null,
+    'an absurdly long bar rejected'
+  );
   console.assert(
     validPiece({ ...sample, beats: [{ div: 5, steps: [0, 0, 0, 0, 0] }, ...sample.beats.slice(1)] }) === null,
     'unsupported division rejected'
@@ -177,9 +194,25 @@ if (location.search.includes('test')) {
     validPiece({ ...sample, beats: [{ div: 2, steps: [0, 'x'] }, ...sample.beats.slice(1)] }) === null,
     'an unknown slot marker is rejected'
   );
+  console.assert(validPiece({ ...sample, keySig: 3 }) !== null, 'a key signature is kept');
+  console.assert(validPiece({ ...sample, keySig: 9 }) === null, 'an impossible key signature is rejected');
+  console.assert(validPiece({ ...sample, keySig: undefined }).keySig === 0,
+    'a piece saved before key signatures reads as C major');
   console.assert(
-    JSON.parse(JSON.stringify(validPiece(sample))).beats.length === BEATS,
-    'a valid piece survives a JSON round trip'
+    validPiece({ ...sample, beats: [{ div: 1, steps: [0], accs: ['#'] }, ...sample.beats.slice(1)] }) !== null,
+    'an accidental is kept'
+  );
+  console.assert(
+    validPiece({ ...sample, beats: [{ div: 1, steps: [0], accs: ['x'] }, ...sample.beats.slice(1)] }) === null,
+    'an unknown accidental is rejected'
+  );
+  console.assert(
+    validPiece({ ...sample, beats: [{ div: 2, steps: [0, 1], accs: ['#'] }, ...sample.beats.slice(1)] }) === null,
+    'accidentals must line up with the division'
+  );
+  console.assert(
+    JSON.parse(JSON.stringify(validPiece(sample))).beats.length === sample.beats.length,
+    'a valid piece survives a JSON round trip at its own length'
   );
   console.log('library.js self-check done');
 }

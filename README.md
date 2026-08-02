@@ -19,6 +19,19 @@ results go to the browser console.
 
 ## Writing music
 
+- **Exercise** — the tunes in `presets.js`; the first loads on entry. They are
+  stored as staff *positions*, so they read the same in either clef, and picking
+  one leaves your instrument and clef alone. Each carries its own key signature,
+  tempo and length.
+
+  To write your own, copy any of them — the fields are documented in the
+  commented-out **Accidentals & rhythm** block at the bottom of the file, which
+  is a worked example of dots, triplets and accidentals together. Presets stay
+  in `presets.js` rather than a `.json` file so `index.html` still opens
+  straight off disk; a separate JSON file would need a server to `fetch` it.
+  Open `index.html?test` after editing — the self-check reports a bad division,
+  a step off the staff, or accidentals that don't line up.
+
 - **Instrument** — the brass keys (B♭, F). The staff always holds
   **written** notes; the instrument only decides what concert pitch comes out of
   the speaker, shown next to it in the readout. Brass only, deliberately: the
@@ -27,6 +40,14 @@ results go to the browser console.
   voicing only takes over in the altissimo.
 - **Clef** — treble or bass. Switching keeps the dots where they are on the
   staff and re-reads them as pitches, a twelfth apart.
+- **Key** — every major key, 7♯ to 7♭. The signature is written after the clef
+  and applies to that letter in *every* octave; the staff stretches to make room
+  for it.
+- **Accidental** — pick ♯, ♭ or ♮ before clicking and that note overrides the
+  key signature. The glyph is drawn only when you asked for one, since the
+  signature already covers the rest. Unlike real notation an accidental applies
+  to its own note only — it does not carry to the end of the bar — which is the
+  unambiguous reading when every note is clicked in individually.
 - **Note value** — quarter, eighth, triplet or sixteenth. Each beat carries its
   own division, so clicking into a beat with a different value selected
   re-divides that beat. Beams and the triplet `3` are drawn from the division.
@@ -54,6 +75,7 @@ it.
 | `tongue.js` | Two tongue keyframes (`"ah"` / `"ee"`), lerped and splined. Tip trajectory lives here. |
 | `notation.js` | Duration → how a note is written, plus the SVG primitives. No clefs, no bar state. |
 | `staff.js` | Staff layout and input, note values, playback, WebAudio tone. |
+| `presets.js` | The built-in exercises and the picker. Positions, not pitches. |
 | `library.js` | Saved pieces: `localStorage` read/write, validation, the list UI. |
 | `index.html` | Static anatomy SVG, instrument list, page structure. |
 | `style.css` | Layout and colours. |
@@ -67,10 +89,11 @@ crowd together up high, which is what the source describes. Raise it toward
 
 ## Scope
 
-C major only, 16 beats, F3–C6 as written on a treble staff (a twelfth lower in
-bass clef). No accidentals, key signatures or time signature; a beat is one of
-four even divisions, and a note can only start on a slot boundary. Consecutive
-rests are not merged into longer ones. Tip, body and root all move on one parameter: going up, the
+One bar, as long as its data says (16 beats when fresh, 64 max), F3–C6 as
+written on a treble staff — a twelfth lower in bass clef. No time signature, no
+double sharps or flats; a beat is one of four even divisions, and a note can
+only start on a slot boundary. Consecutive rests are not merged into longer
+ones. Tip, body and root all move on one parameter: going up, the
 mass travels forward and rises while the tip rides from the gap between the
 incisors up the back of the upper teeth to the gum line. The tip cannot advance
 past the teeth, so the forward shift shows in the body and root. Tonguing (the
