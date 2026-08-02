@@ -84,10 +84,12 @@ it.
 
 Two knobs, both at the top of `music.js`.
 
-`ARCH_CURVE` is `0.7`, i.e. concave: the arch rises fastest in the low register
+`ARCH_CURVE` is `0.85`, i.e. concave: the arch rises fastest in the low register
 and the positions crowd together up high, which is what the source describes.
-Raise it toward `1.0` for a linear feel, lower it if the low register should
-flatten out sooner.
+It started at the `0.7` the PDF's wording suggests and was opened up by ear —
+the low and middle register sat too high — which also widens the whole sweep,
+since both ends are pinned. Raise it toward `1.0` to sit lower still, drop it
+back toward `0.7` to flatten out sooner.
 
 `HIGH_PUSH` is `0.12`. Above `PUSH_FROM_MIDI` (C5) the tongue keeps travelling
 past the plain `"ee"` keyframe, by up to 12% of the whole `"ah"` → `"ee"` move at

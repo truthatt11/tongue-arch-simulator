@@ -66,11 +66,15 @@ function alterationOf(step, acc, keySig) {
 const LOW_MIDI = 53; // F3  -> flattest tongue ("ah")
 const HIGH_MIDI = 84; // C6 -> highest arch ("ee")
 
-// ponytail: the one calibration knob. <1 makes the arch rise faster in the low
-// register, per the PDF: "rise of tongue is more pronounced between tones in the
-// lower register ... positions closer together" up high. Raise toward 1.0 for a
-// linear feel, lower it if your low register wants to flatten out sooner.
-const ARCH_CURVE = 0.7;
+// <1 makes the arch rise faster in the low register, per the PDF: "rise of
+// tongue is more pronounced between tones in the lower register ... positions
+// closer together" up high. Still concave at 0.85, but less so than the 0.7 it
+// started at: played by ear the low and middle register wanted to sit lower,
+// which also widens the whole sweep since the top is pinned. Raise it toward
+// 1.0 to sit lower still, drop it back toward 0.7 to flatten out sooner.
+// Both ends are fixed whatever this is - F3 is the "ah" keyframe and C6 the
+// "ee" one, and going under "ah" would put the tongue through the mouth floor.
+const ARCH_CURVE = 0.85;
 
 // Above C5 the tongue keeps travelling a little past the plain "ee" keyframe -
 // the top of the range wants more up-and-forward than the vowel alone gives.

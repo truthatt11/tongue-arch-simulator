@@ -14,7 +14,9 @@ It supplies the core of the model:
 - The non-linearity: *"rise of tongue is more pronounced between tones in the
   lower register... the tongue positions closer together, making the rise of the
   tongue hardly perceptible as it approaches the roof of the mouth."*
-  This is why `ARCH_CURVE` in `music.js` is concave rather than linear.
+  This is why `ARCH_CURVE` in `music.js` is concave rather than linear. The PDF
+  gives the shape, not a number: the exact value is tuned by ear, and currently
+  sits shallower than the wording alone would suggest.
 
 ## Joseph Meidt — X-ray movies of trumpet playing
 
