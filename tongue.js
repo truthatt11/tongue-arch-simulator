@@ -37,10 +37,13 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+/** lerp() past t = 1 keeps extrapolating, which is exactly what the high
+ *  register needs - see shapeTravel() in music.js. */
 function shapeAt(arch) {
+  const t = shapeTravel(arch);
   return TONGUE_AH.map(([x, y], i) => [
-    lerp(x, TONGUE_EE[i][0], arch),
-    lerp(y, TONGUE_EE[i][1], arch),
+    lerp(x, TONGUE_EE[i][0], t),
+    lerp(y, TONGUE_EE[i][1], t),
   ]);
 }
 

@@ -72,6 +72,15 @@ const HIGH_MIDI = 84; // C6 -> highest arch ("ee")
 // linear feel, lower it if your low register wants to flatten out sooner.
 const ARCH_CURVE = 0.7;
 
+// Above C5 the tongue keeps travelling a little past the plain "ee" keyframe -
+// the top of the range wants more up-and-forward than the vowel alone gives.
+// This does not touch the arch *number*, only how far along the ah -> ee shape
+// it is drawn, so the readout and the vowel ladder still run 0..100%.
+// HIGH_PUSH is the second calibration knob: a fraction of the whole ah -> ee
+// travel, added at the very top and fading to nothing at C5. 0 turns it off.
+const PUSH_FROM_MIDI = 72; // C5
+const HIGH_PUSH = 0.12;
+
 // The PDF's vowel ladder from lowest to highest tone.
 const VOWELS = [
   { max: 0.18, label: 'ah', word: 'as in "father"' },
@@ -114,6 +123,18 @@ function archForStep(step) {
   return Math.pow(Math.min(1, Math.max(0, x)), ARCH_CURVE);
 }
 
+// the arch value C5 lands on; above it the shape gets the extra push
+const PUSH_FROM_ARCH = Math.pow(
+  (PUSH_FROM_MIDI - LOW_MIDI) / (HIGH_MIDI - LOW_MIDI), ARCH_CURVE,
+);
+
+/** How far along the ah -> ee shape to draw a given arch. Identical to the arch
+ *  up to C5, then runs past 1 so the top of the range keeps moving. */
+function shapeTravel(arch) {
+  if (arch <= PUSH_FROM_ARCH) return arch;
+  return arch + HIGH_PUSH * ((arch - PUSH_FROM_ARCH) / (1 - PUSH_FROM_ARCH));
+}
+
 function vowelForArch(arch) {
   return VOWELS.find((v) => arch <= v.max);
 }
@@ -135,6 +156,21 @@ if (typeof location !== 'undefined' && location.search.includes('test')) {
     'arch must rise faster in the low register than the high one'
   );
   console.assert(Math.abs(midiToFreq(69) - 440) < 1e-9, 'A4 = 440Hz');
+
+  // the extra push above C5 leaves everything at or below C5 exactly as it was
+  const near = (a, b, msg) => console.assert(Math.abs(a - b) < 1e-9, msg, a, '!=', b);
+  near(shapeTravel(0), 0, 'nothing added at the bottom');
+  near(shapeTravel(archForStep(-4)), archForStep(-4), 'F3 unchanged');
+  near(shapeTravel(archForStep(0)), archForStep(0), 'C4 unchanged');
+  near(shapeTravel(archForStep(7)), archForStep(7), 'C5 itself unchanged');
+  near(shapeTravel(1), 1 + HIGH_PUSH, 'C6 gets the whole push');
+  console.assert(
+    shapeTravel(archForStep(11)) > archForStep(11), 'G5 is pushed past its arch'
+  );
+  console.assert(
+    shapeTravel(archForStep(11)) < shapeTravel(archForStep(14)),
+    'and still less than C6 - the push must not fold the register over'
+  );
   eq(vowelForArch(0).label, 'ah', 'flat = ah');
   eq(vowelForArch(1).label, 'ee', 'arched = ee');
 

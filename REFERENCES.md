@@ -46,3 +46,6 @@ videos:
   just the arch — so `TONGUE_EE` sits ~9px nearer the lips than `TONGUE_AH`
   through the body and root. The tip cannot advance past the teeth, so it carries
   the rise and the body carries the advance.
+- **Above C5 it keeps going.** The top of the range wants more up-and-forward
+  than the plain `"ee"` vowel, so the shape is extrapolated past that keyframe —
+  `HIGH_PUSH` in `music.js`, set by ear, not measured.

@@ -82,10 +82,19 @@ it.
 
 ## Tuning
 
-`ARCH_CURVE` at the top of `music.js` is the one calibration knob. It is `0.7`,
-i.e. concave: the arch rises fastest in the low register and the positions
-crowd together up high, which is what the source describes. Raise it toward
-`1.0` for a linear feel, lower it if the low register should flatten out sooner.
+Two knobs, both at the top of `music.js`.
+
+`ARCH_CURVE` is `0.7`, i.e. concave: the arch rises fastest in the low register
+and the positions crowd together up high, which is what the source describes.
+Raise it toward `1.0` for a linear feel, lower it if the low register should
+flatten out sooner.
+
+`HIGH_PUSH` is `0.12`. Above `PUSH_FROM_MIDI` (C5) the tongue keeps travelling
+past the plain `"ee"` keyframe, by up to 12% of the whole `"ah"` → `"ee"` move at
+C6, fading to nothing at C5 — the top of the range wants more up-and-forward
+than the vowel alone gives. It changes only the drawn shape, not the arch
+number, so the readout and the vowel ladder still run 0–100%. Set it to `0` to
+turn the extra push off.
 
 ## Scope
 
