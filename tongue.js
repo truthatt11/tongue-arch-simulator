@@ -26,7 +26,6 @@ const EASING = 0.14; // per frame; higher = snappier tongue
 const tonguePath = document.getElementById('tongue');
 const archMark = document.getElementById('archMark');
 const vowelTag = document.getElementById('vowelTag');
-const noteNameEl = document.getElementById('noteName');
 const vowelNameEl = document.getElementById('vowelName');
 const vowelWordEl = document.getElementById('vowelWord');
 const archPctEl = document.getElementById('archPct');
@@ -82,10 +81,10 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
-/** Public: move the tongue toward the position for a diatonic step. */
-function setTongueToStep(step) {
-  targetArch = archForStep(step);
-  noteNameEl.textContent = stepToName(step);
+/** Public: move the tongue toward the arch for a staff position (see music.js -
+ *  position, not written pitch, so it reads the same in either clef). */
+function setTongueToStep(position) {
+  targetArch = archForStep(position);
 }
 
 render(0);

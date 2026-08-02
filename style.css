@@ -91,7 +91,7 @@ main {
 
 .readout {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
   gap: 8px;
   margin: 14px 0 0;
 }
@@ -121,11 +121,36 @@ main {
 .staff-lines line { stroke: #6d7787; stroke-width: 1.2; }
 .clef { fill: var(--text); font-size: 66px; }
 
-.note ellipse { fill: var(--text); }
+.note .head { fill: var(--text); }
+.note .head.hollow { fill: none; stroke: var(--text); stroke-width: 2.2; }
+.note .dot { fill: var(--text); }
 .note .stem { stroke: var(--text); stroke-width: 1.8; }
 .note .ledger { stroke: #6d7787; stroke-width: 1.2; }
-.note.active ellipse { fill: var(--accent); }
+.note .tie { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.note.active .head { fill: var(--accent); }
+.note.active .head.hollow { fill: none; stroke: var(--accent); }
+.note.active .dot { fill: var(--accent); }
 .note.active .stem { stroke: var(--accent); }
+.note.active .tie { stroke: var(--accent); }
+.beam { fill: var(--text); }
+.rest .rest-stroke,
+.rest .rest-hook,
+.rest .rest-stem {
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rest .rest-stroke { stroke-width: 3.2; }
+.rest .rest-hook { stroke-width: 2; }
+.rest .rest-stem { stroke-width: 1.8; }
+.rest .rest-blob { fill: var(--muted); }
+.tuplet {
+  fill: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+  text-anchor: middle;
+}
 
 .playhead { fill: rgba(232, 115, 74, 0.14); }
 
@@ -155,3 +180,62 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:hover { filter: brightness(1.08); }
 
 .hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.hint.error { color: var(--accent); }
+
+select, input[type="text"] {
+  background: #262d36;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+select:hover, input[type="text"]:focus { border-color: #4a5464; }
+
+/* --- saved pieces ----------------------------------------------------- */
+.history {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.history summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.save-row { display: flex; gap: 8px; margin-top: 12px; }
+.save-row input { flex: 1 1 auto; min-width: 0; }
+
+.history-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #171b21;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.history-list b { display: block; font-size: 14px; }
+.history-list .meta { color: var(--muted); font-size: 12px; }
+.history-list .actions { display: flex; gap: 6px; }
+.history-list button { padding: 4px 10px; font-size: 13px; }
+.history-list .empty {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  background: none;
+  border: 1px dashed var(--line);
+}

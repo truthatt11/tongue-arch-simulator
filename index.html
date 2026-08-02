@@ -64,7 +64,8 @@
     </svg>
 
     <dl class="readout">
-      <div><dt>Note</dt><dd id="noteName">&mdash;</dd></div>
+      <div><dt>Written</dt><dd id="noteName">&mdash;</dd></div>
+      <div><dt>Concert</dt><dd id="concertName">&mdash;</dd></div>
       <div><dt>Syllable</dt><dd id="vowelName">ah</dd></div>
       <div><dt>Arch</dt><dd id="archPct">0%</dd></div>
     </dl>
@@ -84,8 +85,8 @@
         <line x1="20" y1="60" x2="20" y2="108"/>
         <line x1="720" y1="60" x2="720" y2="108"/>
       </g>
-      <!-- ponytail: unicode G-clef instead of a hand-drawn path; cosmetic only -->
-      <text class="clef" x="26" y="110">&#119070;</text>
+      <!-- ponytail: unicode clef glyphs instead of hand-drawn paths; staff.js swaps them -->
+      <text id="clefGlyph" class="clef" x="26" y="110" font-size="66">&#119070;</text>
       <g id="notes"></g>
       <rect id="hit" x="20" y="20" width="700" height="150" fill="transparent" style="cursor:crosshair"/>
     </svg>
@@ -97,9 +98,54 @@
       <label class="check"><input id="sound" type="checkbox" checked> Sound</label>
     </div>
 
+    <div class="controls">
+      <label>Instrument
+        <select id="instrument">
+          <!-- brass only: the arch model is calibrated on the trumpet, and on a
+               woodwind the tongue is doing a different job -->
+          <optgroup label="B&#9837;">
+            <option value="bb-trumpet" data-transpose="-2" selected>Trumpet / Cornet / Flugelhorn (B&#9837;)</option>
+            <option value="bb-euphonium-tc" data-transpose="-14">Euphonium / Trombone T.C. (B&#9837;)</option>
+          </optgroup>
+          <optgroup label="F">
+            <option value="f-horn" data-transpose="-7">French Horn (F)</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>Clef
+        <select id="clef">
+          <option value="treble" selected>Treble</option>
+          <option value="bass">Bass</option>
+        </select>
+      </label>
+      <label>Note value
+        <select id="division">
+          <option value="1" selected>&#9833; Quarter</option>
+          <option value="2">&#9834; Eighth</option>
+          <option value="3">3 Triplet</option>
+          <option value="4">&#9835; Sixteenth</option>
+        </select>
+      </label>
+    </div>
+
     <p class="hint">
-      Click the staff to add a note, click it again to remove it. 16 beats, F3&nbsp;&ndash;&nbsp;C6, C&nbsp;major only.
+      Click the staff to add a note, click it again to remove it; an empty slot is a rest.
+      16 beats, C&nbsp;major only. Pick a note value first &mdash; clicking a beat with a different
+      value re-divides that beat. <b>Shift-click</b> to the right of a note to hold it longer;
+      it is redrawn with a dot or as tied notes, whichever the length needs.
+      The staff holds <b>written</b> notes; the sound is the concert pitch for the instrument above.
     </p>
+
+    <details class="history">
+      <summary>Saved pieces (<span id="historyCount">0</span>)</summary>
+      <form id="saveForm" class="save-row">
+        <input id="pieceName" type="text" placeholder="Name this piece" maxlength="60" autocomplete="off">
+        <button type="submit">Save</button>
+      </form>
+      <p id="historyMsg" class="hint" role="status"></p>
+      <ul id="historyList" class="history-list"></ul>
+      <p class="hint">Stored in this browser only &mdash; nothing is uploaded, and clearing site data wipes it.</p>
+    </details>
   </section>
 
 </main>
@@ -113,6 +159,8 @@
 
 <script src="music.js"></script>
 <script src="tongue.js"></script>
+<script src="notation.js"></script>
 <script src="staff.js"></script>
+<script src="library.js"></script>
 </body>
 </html>
