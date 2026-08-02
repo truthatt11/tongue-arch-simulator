@@ -30,7 +30,19 @@ Midsagittal MRI of a trumpet player. Used as a second check on the same framing.
 
 The tongue **tip** trajectory in this simulator is *not* measured from either
 video. Individual frames cannot be paired with the pitch being played, and the
-X-ray footage is too low-contrast to track the tip reliably. The tip motion
-instead follows the articulation the PDF names — /ɑ/ ("ah") is the retracted
-vowel, tip low and back off the lower incisors; /i/ ("ee") is the advanced one,
-tip forward against the lower teeth and riding higher.
+X-ray footage is too low-contrast to track the tip reliably.
+
+## Player's note (the source for the tip and the forward shift)
+
+Two things here come from a playing instruction rather than from the PDF or the
+videos:
+
+- **Tip.** In the low register it sits **in the gap between the upper and lower
+  front teeth**; the higher the note, the further **up** it moves, ending at the
+  **boundary between the upper teeth and the gum** (the alveolar ridge). That is
+  `TONGUE_AH[0]` → `TONGUE_EE[0]` in `tongue.js`; the teeth it is aimed at are the
+  two `.tooth` rects in `index.html`.
+- **Forward shift.** High notes move the **whole** tongue up *and forward*, not
+  just the arch — so `TONGUE_EE` sits ~9px nearer the lips than `TONGUE_AH`
+  through the body and root. The tip cannot advance past the teeth, so it carries
+  the rise and the body carries the advance.

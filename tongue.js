@@ -3,19 +3,23 @@
 // Closed outline, tip first, over the top of the tongue and back along its
 // underside. Two keyframes: "ah" (Fig A) and "ee" (Fig B) from the PDF.
 //
-// The whole body translates, tip included: "ah" is the retracted vowel (tip low
-// and pulled back off the lower incisors), "ee" the advanced one (tip forward
-// against the lower teeth, riding higher). The tip still never leaves the floor
-// of the mouth - it is the *body* that arches to the palate.
+// Going high, the whole tongue moves UP and FORWARD (face points left, so
+// forward = smaller x): the body bunches toward the hard palate and the root
+// leaves the pharynx open. The tip travels with it - low ("ah") it sits in the
+// gap between the upper and lower incisors, high ("ee") it has climbed the back
+// of the upper teeth to the tooth/gum boundary, the alveolar ridge. Teeth in
+// index.html are x 60-76, upper y 234-253, lower y 256-275, which is what pins
+// the tip at y~256 -> y~246; it cannot advance past them, so only the body and
+// root carry the forward shift - 9px at the root, tapering to nothing at the tip.
 const TONGUE_AH = [
-  [90, 282], [118, 276], [146, 272], [174, 272], [202, 275], [228, 283], [252, 301], [268, 326],
-  [266, 352], [238, 348], [204, 336], [164, 322], [122, 306], [94, 289],
+  [70, 256], [102, 268], [140, 272], [174, 273], [202, 276], [228, 284], [252, 301], [268, 326],
+  [266, 352], [238, 348], [204, 336], [164, 322], [120, 304], [82, 278],
 ];
 const TONGUE_EE = [
-  [78, 266], [106, 250], [138, 238], [170, 234], [200, 238], [228, 254], [248, 286], [262, 322],
-  [262, 348], [236, 344], [204, 326], [162, 312], [116, 296], [82, 278],
+  [82, 246], [109, 241], [136, 236], [162, 233], [191, 238], [219, 252], [239, 280], [253, 314],
+  [253, 342], [227, 338], [195, 322], [154, 310], [111, 294], [84, 271],
 ];
-const ARCH_PEAK_INDEX = 3; // point that tracks the top of the hump
+const ARCH_PEAK_INDEX = 3; // point that tracks the top of the body arch
 
 const EASING = 0.14; // per frame; higher = snappier tongue
 
